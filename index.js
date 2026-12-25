@@ -382,7 +382,9 @@ function isPeakAt(ms) {
 function peakState(ms) {
   const parts = beijingParts(ms)
   const active = isPeakAt(ms)
-  const limit = 10 * 24 * 60
+  // Spring Festival can leave a 10d15h off-peak stretch, so allow the
+  // full accepted snapshot window when looking for the next boundary.
+  const limit = MAX_WINDOW_SECONDS / 60
   let nextChangeAt = null
   for (let step = 1; step <= limit; step += 1) {
     const candidate = ms + step * 60 * 1000

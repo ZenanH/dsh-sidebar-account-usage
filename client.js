@@ -8,6 +8,16 @@ window.__ModuleLoader__.load({
     const ROUTE = '/plugins/sidebar-account-usage/snapshot';
     const POLL_MS = 60_000;
 
+    /** DSH build version published in the boot graph; fall back for older hosts. */
+    function clientVersion() {
+      try {
+        const version = window.__DSH_BOOT__?.release?.version;
+        return typeof version === 'string' && version.length > 0 ? version : '0.0.0';
+      } catch {
+        return '0.0.0';
+      }
+    }
+
     const en = {
       balance: 'Balance',
       today: 'Today',
@@ -17,8 +27,9 @@ window.__ModuleLoader__.load({
       spendUnavailable: "Today's spend is unavailable",
       peak: 'Peak',
       offPeak: 'Off-peak',
-      nextChange: 'next',
+      nextChange: 'next change',
       peakRule: 'Peak hours: Beijing time, Mon–Fri 09:00–12:00 and 14:00–18:00. All other times, including weekends and public holidays, are off-peak at half price.',
+      scopeNote: 'Today shows only the Model API cost returned by the usage endpoint, not a complete bill. Check the DeepSeek Platform for other charges.',
     };
 
     const zh = {
@@ -32,6 +43,7 @@ window.__ModuleLoader__.load({
       offPeak: '空闲 5 折',
       nextChange: '下次切换',
       peakRule: '高峰时段：北京时间周一至周五 09:00–12:00、14:00–18:00；其余时段（含周末及中国法定节假日全天）为空闲时段，价格为高峰的 50%。',
+      scopeNote: '今日仅显示用量接口返回的模型 API 成本，不是完整账单；其他费用请以 DeepSeek 开放平台账单为准。',
     };
 
     /** @param currency - ISO currency code. */
@@ -93,6 +105,7 @@ window.__ModuleLoader__.load({
         params.set('end', String(Math.floor(end.getTime() / 1000)));
         params.set('tz', String(-now.getTimezoneOffset() * 60));
         params.set('locale', localeId());
+        params.set('version', clientVersion());
         const response = await fetch(`${ROUTE}?${params.toString()}`, {
           headers: { accept: 'application/json' },
           cache: 'no-store',
@@ -178,7 +191,7 @@ window.__ModuleLoader__.load({
             ? t('unavailable')
             : snapshot?.spendState === 'ready'
               ? `${t('updated')} ${updated ?? '—'}`
-              : `${t('updated')} ${updated ?? '—'} · ${t('spendUnavailable')}`}\n${t('peakRule')}`;
+              : `${t('updated')} ${updated ?? '—'} · ${t('spendUnavailable')}`}\n${t('peakRule')}\n${t('scopeNote')}`;
         const label = signedOut
           ? t('signedOut')
           : `${t('balance')} ${balanceText} ${t('today')} ${spendText}`;
@@ -191,9 +204,12 @@ window.__ModuleLoader__.load({
         let nextChange = '';
         if (peak?.nextChangeAt) {
           try {
+            const sameBeijingDay =
+              Math.floor((peak.nextChangeAt + 8 * 3_600_000) / 86_400_000) ===
+              Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000);
             nextChange = new Intl.DateTimeFormat(localeId(), {
               timeZone: 'Asia/Shanghai',
-              weekday: 'short',
+              ...(sameBeijingDay ? {} : { weekday: 'short' }),
               hour: '2-digit',
               minute: '2-digit',
               hour12: false,

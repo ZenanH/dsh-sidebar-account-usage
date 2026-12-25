@@ -1,6 +1,6 @@
 {
   "name": "dsh-sidebar-account-usage",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Shows the DeepSeek account balance, today's spend, and the current peak/off-peak pricing window above the sidebar account row.",
   "license": "MIT",
@@ -25,6 +25,9 @@
   ],
   "engines": {
     "dsh": ">=0.2.1"
+  },
+  "scripts": {
+    "test": "node --test"
   },
   "exports": {
     ".": "./index.js",
